@@ -1,8 +1,10 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { Link } from "react-router-dom";
 import "./Home.css";
 import { useGetRoomsQuery, useGetExperiencesQuery } from "../../store/apiSlice";
 import { resolveImageUrl } from "../../constants/apiConstants";
+import useBookingNavigate from "../../hooks/useBookingNavigate";
+import { isOfferActive, getDiscountedPrice } from "../../utils/offers";
 
 import image1 from "../../assets/images/image1.png";
 import heroVideo2 from "../../assets/images/vidio.mp4";
@@ -49,9 +51,6 @@ const Home = () => {
   const { data: roomsData = [] } = useGetRoomsQuery();
   const { data: experiencesData = [] } = useGetExperiencesQuery();
 
-  
-  
-  
   const normalizeToArray = (value) => {
     if (Array.isArray(value)) return value;
     if (value && Array.isArray(value.data)) return value.data;
@@ -67,8 +66,34 @@ const Home = () => {
   const roomPreview = rooms.slice(0, 3);
   const experiencePreview = experiences.slice(0, 3);
 
-  
-  
+  const goToBooking = useBookingNavigate();
+
+  // Any room or experience the admin has attached a live offer to shows
+  // up here automatically, and drops off again the moment it expires.
+  const liveOffers = useMemo(() => {
+    const roomOffers = rooms.filter(isOfferActive).map((room) => ({
+      id: `room-${room.id}`,
+      category: "rooms",
+      itemId: room.id,
+      name: room.name,
+      imageUrl: room.imageUrl,
+      offerPercent: room.offerPercent,
+      originalPrice: Number(room.price) || 0,
+      discountedPrice: getDiscountedPrice(room.price, room),
+    }));
+    const experienceOffers = experiences.filter(isOfferActive).map((exp) => ({
+      id: `experience-${exp.id}`,
+      category: "experience",
+      itemId: exp.id,
+      name: exp.name,
+      imageUrl: exp.imageUrl,
+      offerPercent: exp.offerPercent,
+      originalPrice: Number(exp.price) || 0,
+      discountedPrice: getDiscountedPrice(exp.price, exp),
+    }));
+    return [...roomOffers, ...experienceOffers].slice(0, 3);
+  }, [rooms, experiences]);
+
   useEffect(() => {
     const currentDuration = slides[current].duration ?? 5000;
     const timer = setTimeout(() => {
@@ -77,7 +102,6 @@ const Home = () => {
     return () => clearTimeout(timer);
   }, [current]);
 
-  
   useEffect(() => {
     const timer = setInterval(() => {
       setTestimonial((prev) => (prev + 1) % TESTIMONIALS.length);
@@ -90,7 +114,7 @@ const Home = () => {
 
   return (
     <div className="home">
-      
+
       <section className="hero">
         {slides[current].type === "video" ? (
           <video
@@ -136,7 +160,6 @@ const Home = () => {
         </div>
       </section>
 
-      
       <section className="welcome">
         <div className="welcome-image">
           <img
@@ -159,7 +182,6 @@ const Home = () => {
         </div>
       </section>
 
-      
       <section className="home-section rooms-preview">
         <div className="section-header">
           <span className="section-eyebrow">Accommodation</span>
@@ -167,30 +189,44 @@ const Home = () => {
           <p>A space for every kind of stay — from intimate rooms to grand suites.</p>
         </div>
 
-        <div className="preview-grid">
-          {roomPreview.length > 0 ? (
-            roomPreview.map((room) => (
+        {roomPreview.length > 0 ? (
+          <div className="preview-grid">
+            {roomPreview.map((room) => (
               <Link to="/rooms-suites" className="preview-card" key={room.id}>
                 <div className="preview-image-wrap">
                   <img src={resolveImageUrl(room.imageUrl)} alt={room.name} />
+                  {isOfferActive(room) && (
+                    <span className="preview-offer-badge">{room.offerPercent}% OFF</span>
+                  )}
                 </div>
                 <div className="preview-info">
                   <h3>{room.name}</h3>
-                  <span>₹{Number(room.price).toLocaleString("en-IN")} + taxes / night</span>
+                  {isOfferActive(room) ? (
+                    <span>
+                      <span className="preview-price-strike">
+                        ₹{Number(room.price).toLocaleString("en-IN")}
+                      </span>{" "}
+                      ₹{getDiscountedPrice(room.price, room).toLocaleString("en-IN")} + taxes / night
+                    </span>
+                  ) : (
+                    <span>₹{Number(room.price).toLocaleString("en-IN")} + taxes / night</span>
+                  )}
                 </div>
               </Link>
-            ))
-          ) : (
-            <p className="preview-empty">Rooms coming soon.</p>
-          )}
-        </div>
+            ))}
+          </div>
+        ) : (
+          <div className="preview-empty">
+            <span className="preview-empty-icon">✦</span>
+            <p>Rooms coming soon — we're putting the finishing touches on our accommodation listings.</p>
+          </div>
+        )}
 
         <Link to="/rooms-suites" className="section-link">
           View All Rooms &amp; Suites →
         </Link>
       </section>
 
-      
       <section className="home-section experiences-preview">
         <div className="section-header">
           <span className="section-eyebrow">Experiences</span>
@@ -198,9 +234,9 @@ const Home = () => {
           <p>Romantic escapes, family delights, and signature indulgences await.</p>
         </div>
 
-        <div className="preview-grid">
-          {experiencePreview.length > 0 ? (
-            experiencePreview.map((exp) => (
+        {experiencePreview.length > 0 ? (
+          <div className="preview-grid">
+            {experiencePreview.map((exp) => (
               <Link to="/experiences" className="preview-card" key={exp.id}>
                 <div className="preview-image-wrap">
                   <img src={resolveImageUrl(exp.imageUrl)} alt={exp.name} />
@@ -209,18 +245,20 @@ const Home = () => {
                   <h3>{exp.name}</h3>
                 </div>
               </Link>
-            ))
-          ) : (
-            <p className="preview-empty">Experiences coming soon.</p>
-          )}
-        </div>
+            ))}
+          </div>
+        ) : (
+          <div className="preview-empty">
+            <span className="preview-empty-icon">✦</span>
+            <p>Experiences coming soon — check back shortly for curated activities.</p>
+          </div>
+        )}
 
         <Link to="/experiences" className="section-link">
           View All Experiences →
         </Link>
       </section>
 
-      
       <section className="dining-band">
         <div className="dining-band-overlay" />
         <div className="dining-band-content">
@@ -236,18 +274,56 @@ const Home = () => {
         </div>
       </section>
 
-      
-      <section className="offers-strip">
-        <div className="offers-strip-content">
+      <section className="home-section offers-preview">
+        <div className="section-header">
+          <span className="section-eyebrow">Offers</span>
           <h2>Exclusive Offers, Just for You</h2>
           <p>Seasonal packages and member-only rates, updated regularly.</p>
         </div>
-        <Link to="/offers" className="offers-strip-btn">
-          See Current Offers
+
+        {liveOffers.length > 0 ? (
+          <div className="preview-grid">
+            {liveOffers.map((offer) => (
+              <button
+                type="button"
+                className="preview-card offer-preview-card"
+                key={offer.id}
+                onClick={() => goToBooking(offer.category, offer.itemId)}
+              >
+                <div className="preview-image-wrap">
+                  <img src={resolveImageUrl(offer.imageUrl)} alt={offer.name} />
+                  <span className="preview-offer-badge">{offer.offerPercent}% OFF</span>
+                </div>
+                <div className="preview-info">
+                  <h3>{offer.name}</h3>
+                  <span>
+                    <span className="preview-price-strike">
+                      ₹{offer.originalPrice.toLocaleString("en-IN")}
+                    </span>{" "}
+                    ₹{offer.discountedPrice.toLocaleString("en-IN")}
+                  </span>
+                </div>
+              </button>
+            ))}
+          </div>
+        ) : (
+          <div className="preview-empty offers-empty-block">
+            <span className="preview-empty-icon">✦</span>
+            <p>
+              No live offers right now, but new seasonal packages and
+              member-only rates drop regularly — check back soon.
+            </p>
+            <Link to="/rooms-suites" className="preview-empty-link">
+              Browse Rooms &amp; Suites →
+            </Link>
+          </div>
+        )}
+
+        <Link to="/offers" className="section-link">
+          See All Current Offers →
         </Link>
       </section>
 
-      
       <section className="testimonials">
         <span className="section-eyebrow">Guest Stories</span>
         <p className="testimonial-quote">"{TESTIMONIALS[testimonial].quote}"</p>

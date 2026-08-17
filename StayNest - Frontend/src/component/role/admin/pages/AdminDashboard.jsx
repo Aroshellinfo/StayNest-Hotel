@@ -1,18 +1,23 @@
 // src/component/role/admin/pages/AdminDashboard.jsx
 import { Link } from "react-router-dom";
-import { useGetRoomsQuery, useGetBookingsQuery, useGetOffersQuery } from "../../../../store/apiSlice";
+import { useGetRoomsQuery, useGetBookingsQuery, useGetExperiencesQuery } from "../../../../store/apiSlice";
 import "./AdminDashboard.css";
 
 const AdminDashboard = () => {
   const { data: rooms = [], isLoading: roomsLoading } = useGetRoomsQuery();
   const { data: bookings = [], isLoading: bookingsLoading } = useGetBookingsQuery();
-  const { data: offers = [], isLoading: offersLoading } = useGetOffersQuery();
+  const { data: experiences = [], isLoading: experiencesLoading } = useGetExperiencesQuery();
 
-  const isLoading = roomsLoading || bookingsLoading || offersLoading;
+  const isLoading = roomsLoading || bookingsLoading || experiencesLoading;
 
-  const occupied = rooms.filter((r) => r.status === "Occupied").length;
+  // A room is "occupied" whenever it isn't currently bookable - i.e. it's
+  // "Booked" (blocked by a guest through their checkout date) or under
+  // "Maintenance". Booked rooms free themselves up automatically the day
+  // after checkout, so this stays accurate without any admin action.
+  const occupied = rooms.filter((r) => r.status && r.status !== "Available").length;
   const occupancyRate = rooms.length ? Math.round((occupied / rooms.length) * 100) : 0;
-  const liveOffers = offers.filter((o) => o.status === "Live").length;
+  const activeOffers =
+    rooms.filter((r) => r.offerPercent > 0).length + experiences.filter((e) => e.offerPercent > 0).length;
   const confirmedBookings = bookings.filter((b) => b.status === "Confirmed").length;
   const avgRate = rooms.length
     ? Math.round(rooms.reduce((sum, r) => sum + Number(r.price || 0), 0) / rooms.length)
@@ -21,7 +26,7 @@ const AdminDashboard = () => {
   const stats = [
     { label: "Rooms & suites", value: rooms.length, hint: `${occupancyRate}% occupied` },
     { label: "Confirmed bookings", value: confirmedBookings, hint: `${bookings.length} total on record` },
-    { label: "Live offers", value: liveOffers, hint: `${offers.length} configured` },
+    { label: "Active offers", value: activeOffers, hint: "across rooms & experiences" },
     { label: "Avg. nightly rate", value: `$${avgRate}`, hint: "across all room types" },
   ];
 
@@ -72,7 +77,7 @@ const AdminDashboard = () => {
                 {recentBookings.map((b) => (
                   <tr key={b.id}>
                     <td>{b.guest}</td>
-                    <td>{b.room}</td>
+                    <td>{b.itemName}</td>
                     <td>{b.checkIn}</td>
                     <td>{b.checkOut}</td>
                     <td>

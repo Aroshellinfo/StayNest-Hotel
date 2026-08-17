@@ -3,7 +3,6 @@ import {
   useGetRoomsQuery, useAddRoomMutation, useUpdateRoomMutation, useDeleteRoomMutation,
   useGetDiningQuery, useAddDiningMutation, useUpdateDiningMutation, useDeleteDiningMutation,
   useGetExperiencesQuery, useAddExperienceMutation, useUpdateExperienceMutation, useDeleteExperienceMutation,
-  useGetOffersQuery, useAddOfferMutation, useUpdateOfferMutation, useDeleteOfferMutation,
   useGetBookingsQuery, useAddBookingMutation, useUpdateBookingMutation, useDeleteBookingMutation,
   useGetUsersQuery, useAddUserMutation, useUpdateUserMutation, useDeleteUserMutation,
 } from "../../../store/apiSlice";
@@ -26,12 +25,6 @@ export const sectionHooks = {
     useAdd: useAddExperienceMutation,
     useUpdate: useUpdateExperienceMutation,
     useDelete: useDeleteExperienceMutation,
-  },
-  offers: {
-    useGetAll: useGetOffersQuery,
-    useAdd: useAddOfferMutation,
-    useUpdate: useUpdateOfferMutation,
-    useDelete: useDeleteOfferMutation,
   },
   bookings: {
     useGetAll: useGetBookingsQuery,

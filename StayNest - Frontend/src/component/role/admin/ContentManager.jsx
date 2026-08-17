@@ -14,6 +14,13 @@ const toDateInputValue = (value) => {
   return String(value).slice(0, 10);
 };
 
+const toDateTimeInputValue = (value) => {
+  if (!value) return "";
+  // Accept both "yyyy-MM-ddTHH:mm[:ss]" and ISO strings with a "Z"/offset.
+  const raw = String(value);
+  return raw.length >= 16 ? raw.slice(0, 16) : raw;
+};
+
 const ContentManager = ({ sectionKey }) => {
   const section = adminSections[sectionKey];
   const hooks = sectionHooks[sectionKey];
@@ -51,6 +58,9 @@ const ContentManager = ({ sectionKey }) => {
         }
         if (f.type === "date") {
           return { ...acc, [f.key]: toDateInputValue(row[f.key]) };
+        }
+        if (f.type === "datetime-local") {
+          return { ...acc, [f.key]: toDateTimeInputValue(row[f.key]) };
         }
         return { ...acc, [f.key]: row[f.key] ?? "" };
       }, {})
@@ -183,9 +193,25 @@ const ContentManager = ({ sectionKey }) => {
                   .map((f) => (
                     <td key={f.key}>
                       {f.key === "status" ? (
-                        <span className={`cm-status cm-status-${String(row[f.key]).toLowerCase().replace(/\s+/g, "-")}`}>
-                          {row[f.key]}
-                        </span>
+                        <>
+                          <span className={`cm-status cm-status-${String(row[f.key]).toLowerCase().replace(/\s+/g, "-")}`}>
+                            {row[f.key]}
+                          </span>
+                          {sectionKey === "rooms" &&
+                            String(row.status).toLowerCase() !== "available" &&
+                            row.availableFrom && (
+                              <div className="cm-status-note">
+                                Auto-frees {toDateInputValue(row.availableFrom)}
+                              </div>
+                            )}
+                          {sectionKey === "bookings" &&
+                            String(row.status).toLowerCase() === "cancelled" &&
+                            row.cancelledBy === "user" && (
+                              <div className="cm-status-note">
+                                The booking was cancelled by the user
+                              </div>
+                            )}
+                        </>
                       ) : f.type === "checkbox" ? (
                         row[f.key] ? "Yes" : "No"
                       ) : f.type === "date" ? (
@@ -269,25 +295,40 @@ const ContentManager = ({ sectionKey }) => {
                           onChange={(e) => handleChange(f.key, e.target.value)}
                         />
                       ) : (
-                        <input
-                          type={
-                            f.type === "number"
-                              ? "number"
-                              : f.type === "date"
-                              ? "date"
-                              : f.key === "password"
-                              ? "password"
-                              : "text"
-                          }
-                          value={f.type === "date" ? toDateInputValue(form[f.key]) : form[f.key] ?? ""}
-                          onChange={(e) => handleChange(f.key, e.target.value)}
-                          required={f.required !== false && f.key !== "password"}
-                          placeholder={
-                            f.key === "password" && editingId
-                              ? "Leave blank to keep unchanged"
-                              : f.placeholder
-                          }
-                        />
+                        <>
+                          <input
+                            type={
+                              f.type === "number" || f.type === "percent"
+                                ? "number"
+                                : f.type === "date"
+                                ? "date"
+                                : f.type === "datetime-local"
+                                ? "datetime-local"
+                                : f.key === "password"
+                                ? "password"
+                                : "text"
+                            }
+                            min={f.type === "percent" ? 0 : undefined}
+                            max={f.type === "percent" ? 100 : undefined}
+                            step={f.type === "percent" ? 1 : undefined}
+                            inputMode={f.type === "percent" ? "numeric" : undefined}
+                            value={
+                              f.type === "date"
+                                ? toDateInputValue(form[f.key])
+                                : f.type === "datetime-local"
+                                ? toDateTimeInputValue(form[f.key])
+                                : form[f.key] ?? ""
+                            }
+                            onChange={(e) => handleChange(f.key, e.target.value)}
+                            required={f.required !== false && f.key !== "password"}
+                            placeholder={
+                              f.key === "password" && editingId
+                                ? "Leave blank to keep unchanged"
+                                : f.placeholder
+                            }
+                          />
+                          {f.helpText && <small className="cm-field-hint">{f.helpText}</small>}
+                        </>
                       )}
                     </>
                   )}

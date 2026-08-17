@@ -90,6 +90,7 @@ const Dining = () => {
               <ul className="venue-meta">
                 <li>{venue.hours}</li>
                 <li>{venue.seats} Seats</li>
+                {venue.entranceFee > 0 && <li>₹{Number(venue.entranceFee).toLocaleString("en-IN")} entrance / guest</li>}
               </ul>
               <button type="button" className="venue-btn" onClick={() => handleBook(venue)}>
                 Reserve a Table

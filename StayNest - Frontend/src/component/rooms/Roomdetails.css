@@ -237,6 +237,25 @@
   color: #1a2340;
 }
 
+.room-details-booking .price-value-strike {
+  font-size: 15px;
+  color: #b0b4c2;
+  text-decoration: line-through;
+  margin-right: 8px;
+}
+
+.room-details-offer-badge {
+  align-self: flex-start;
+  background: #9a7c3f;
+  color: #ffffff;
+  font-family: Arial, sans-serif;
+  font-size: 11px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  padding: 5px 11px;
+  margin-bottom: 10px;
+}
+
 .room-details-booking .price-note {
   font-family: Arial, sans-serif;
   font-size: 11px;

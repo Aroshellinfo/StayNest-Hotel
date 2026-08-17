@@ -179,6 +179,19 @@
   padding: 6px 12px;
 }
 
+.room-offer-badge {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  background: #9a7c3f;
+  color: #ffffff;
+  font-family: Arial, sans-serif;
+  font-size: 11px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  padding: 6px 12px;
+}
+
 .room-info {
   padding: 26px 26px 28px;
   display: flex;
@@ -260,6 +273,13 @@
   font-size: 20px;
   font-weight: 600;
   color: #1a2340;
+}
+
+.price-value-strike {
+  font-size: 13px;
+  color: #b0b4c2;
+  text-decoration: line-through;
+  margin-right: 6px;
 }
 
 .price-note {

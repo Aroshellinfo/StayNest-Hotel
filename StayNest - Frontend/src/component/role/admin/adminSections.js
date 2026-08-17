@@ -22,7 +22,11 @@ rooms: {
       key: "status",
       label: "Status",
       type: "select",
-      options: ["Available", "Occupied", "Maintenance"],
+      // "Booked" is set automatically whenever a guest books the room
+      // (kept here so it displays correctly when editing); it is also
+      // cleared automatically back to "Available" the day after the
+      // stay's checkout date - no manual action required.
+      options: ["Available", "Booked", "Occupied", "Maintenance"],
     },
 
     // ---- New fields ----
@@ -53,9 +57,26 @@ rooms: {
     { key: "ac", label: "AC", type: "checkbox" },
     {
       key: "availableFrom",
-      label: "Available From (if Occupied/Maintenance)",
+      label: "Available From (if Booked/Occupied/Maintenance)",
       type: "date",
       required: false,
+    },
+
+    // ---- Offer (discount) fields ----
+    {
+      key: "offerPercent",
+      label: "Offer % Off (numbers only)",
+      type: "percent",
+      required: false,
+      placeholder: "e.g. 20",
+      helpText: "Leave blank to remove any offer on this room.",
+    },
+    {
+      key: "offerExpiry",
+      label: "Offer Expires On",
+      type: "datetime-local",
+      required: false,
+      helpText: "After this date & time the offer is removed automatically.",
     },
   ],
 },
@@ -68,6 +89,12 @@ rooms: {
       { key: "cuisine", label: "Cuisine", type: "text" },
       { key: "hours", label: "Open hours", type: "text" },
       { key: "seats", label: "Seats", type: "number" },
+      {
+        key: "entranceFee",
+        label: "Entrance Fee (₹ per guest)",
+        type: "number",
+        placeholder: "e.g. 50",
+      },
       { key: "description", label: "Description", type: "textarea" },
       { key: "status", label: "Status", type: "select", options: ["Open", "Closed", "Private event"] },
     ],
@@ -79,28 +106,30 @@ rooms: {
     hasImage: true,
     fields: [
       { key: "name", label: "Experience name", type: "text" },
-      { key: "duration", label: "Duration", type: "text" },
+      { key: "duration", label: "Duration (e.g. 3 hours)", type: "text" },
       { key: "price", label: "Price", type: "number" },
       { key: "slotsLeft", label: "Slots left", type: "number" },
       { key: "description", label: "Description", type: "textarea" },
       { key: "status", label: "Status", type: "select", options: ["Active", "Sold out", "Draft"] },
+
+      // ---- Offer (discount) fields ----
+      {
+        key: "offerPercent",
+        label: "Offer % Off (numbers only)",
+        type: "percent",
+        required: false,
+        placeholder: "e.g. 25",
+        helpText: "Leave blank to remove any offer on this experience.",
+      },
+      {
+        key: "offerExpiry",
+        label: "Offer Expires On",
+        type: "datetime-local",
+        required: false,
+        helpText: "After this date & time the offer is removed automatically.",
+      },
     ],
   },
-
-  offers: {
-    title: "Offers",
-    singular: "Offer",
-    hasImage: true,
-    fields: [
-      { key: "name", label: "Offer name", type: "text" },
-      { key: "discount", label: "Discount %", type: "number" },
-      { key: "validTill", label: "Valid till", type: "text" },
-      { key: "description", label: "Description", type: "textarea" },
-      { key: "status", label: "Status", type: "select", options: ["Live", "Scheduled", "Expired"] },
-    ],
-  },
-
-
 
   bookings: {
   title: "Bookings",
@@ -112,7 +141,7 @@ rooms: {
       key: "category",
       label: "Category",
       type: "select",
-      options: ["rooms", "dining", "experience", "offers"],
+      options: ["rooms", "dining", "experience"],
     },
     { key: "itemName", label: "Item", type: "text" },
 

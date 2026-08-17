@@ -145,6 +145,19 @@
   background: #9a7c3f;
   padding: 6px 14px;
   margin-bottom: 16px;
+  margin-right: 10px;
+}
+
+.offer-type-tag {
+  display: inline-block;
+  font-family: Arial, sans-serif;
+  font-size: 11.5px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: #9a7c3f;
+  border: 1px solid #9a7c3f;
+  padding: 5px 13px;
+  margin-bottom: 16px;
 }
 
 .offer-info h3 {
@@ -160,6 +173,27 @@
   line-height: 1.8;
   color: #5b6280;
   margin-bottom: 14px;
+}
+
+.offer-price {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.offer-price-original {
+  font-family: Arial, sans-serif;
+  font-size: 15px;
+  color: #b0b4c2;
+  text-decoration: line-through;
+}
+
+.offer-price-final {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 22px;
+  font-weight: 600;
+  color: #1a2340;
 }
 
 .offer-validity {
@@ -264,4 +298,76 @@
   color: #8b8676;
   padding: 24px 16px;
   font-size: 15px;
+}
+
+.offers-empty {
+  max-width: 520px;
+  margin: 30px auto 90px;
+  padding: 48px 32px;
+  text-align: center;
+  background: #ffffff;
+  box-shadow: 0 6px 24px rgba(26, 35, 64, 0.08);
+}
+
+.offers-empty-icon {
+  display: inline-block;
+  font-size: 28px;
+  color: #9a7c3f;
+  margin-bottom: 16px;
+}
+
+.offers-empty h3 {
+  font-size: 24px;
+  font-weight: 500;
+  color: #1a2340;
+  margin-bottom: 12px;
+}
+
+.offers-empty p {
+  font-family: Arial, sans-serif;
+  font-size: 14px;
+  line-height: 1.8;
+  color: #5b6280;
+  margin-bottom: 26px;
+}
+
+.offers-empty-actions {
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.offers-empty-btn {
+  display: inline-block;
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 14px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: #ffffff;
+  background: #1a2340;
+  padding: 12px 24px;
+  transition: background 0.3s, color 0.3s;
+}
+
+.offers-empty-btn:hover {
+  background: #9a7c3f;
+}
+
+.offers-empty-btn.outline {
+  background: transparent;
+  color: #1a2340;
+  border: 1px solid #1a2340;
+}
+
+.offers-empty-btn.outline:hover {
+  background: #1a2340;
+  color: #ffffff;
+}
+
+@media (max-width: 480px) {
+  .offers-empty {
+    margin: 20px 16px 60px;
+    padding: 36px 20px;
+  }
 }

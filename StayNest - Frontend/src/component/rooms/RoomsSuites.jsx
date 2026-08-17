@@ -4,6 +4,7 @@ import "./RoomsSuites.css";
 import { useGetRoomsQuery } from "../../store/apiSlice";
 import { resolveImageUrl } from "../../constants/apiConstants";
 import useBookingNavigate from "../../hooks/useBookingNavigate";
+import { isOfferActive, getDiscountedPrice } from "../../utils/offers";
 
 const formatDate = (isoDate) => {
   if (!isoDate) return null;
@@ -90,6 +91,9 @@ const RoomsSuites = () => {
             <div className="room-image-wrap">
               <img src={resolveImageUrl(room.imageUrl)} alt={room.name} className="room-image" />
               <span className="room-tag">{room.category}</span>
+              {isOfferActive(room) && (
+                <span className="room-offer-badge">{room.offerPercent}% OFF</span>
+              )}
             </div>
 
             <div className="room-info">
@@ -113,8 +117,22 @@ const RoomsSuites = () => {
 
               <div className="room-footer">
                 <div className="room-price">
-                  <span className="price-value">₹{Number(room.price).toLocaleString("en-IN")}</span>
-                  <span className="price-note">+ taxes / night</span>
+                  {isOfferActive(room) ? (
+                    <>
+                      <span className="price-value-strike">
+                        ₹{Number(room.price).toLocaleString("en-IN")}
+                      </span>
+                      <span className="price-value">
+                        ₹{getDiscountedPrice(room.price, room).toLocaleString("en-IN")}
+                      </span>
+                      <span className="price-note">+ taxes / night · {room.offerPercent}% off</span>
+                    </>
+                  ) : (
+                    <>
+                      <span className="price-value">₹{Number(room.price).toLocaleString("en-IN")}</span>
+                      <span className="price-note">+ taxes / night</span>
+                    </>
+                  )}
                 </div>
                 <button
                   type="button"

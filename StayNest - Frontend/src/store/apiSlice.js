@@ -64,7 +64,7 @@ const toFormData = (fields) => {
 export const apiSlice = createApi({
   reducerPath: "api",
   baseQuery,
-  tagTypes: ["Room", "Dining", "Experience", "Offer",  "Booking", "User", "Profile"],
+  tagTypes: ["Room", "Dining", "Experience", "Booking", "User", "Profile"],
   endpoints: (builder) => ({
   
     login: builder.mutation({
@@ -153,30 +153,6 @@ export const apiSlice = createApi({
       invalidatesTags: ["Experience"],
     }),
 
-  
-    getOffers: builder.query({
-      query: () => ENDPOINTS.OFFERS,
-      transformResponse: (response) => unwrapResponseArray(response),
-      providesTags: ["Offer"],
-    }),
-    addOffer: builder.mutation({
-      query: (fields) => ({ url: ENDPOINTS.OFFERS, method: "POST", body: toFormData(fields) }),
-      invalidatesTags: ["Offer"],
-    }),
-    updateOffer: builder.mutation({
-      query: ({ id, ...fields }) => ({
-        url: `${ENDPOINTS.OFFERS}/${id}`,
-        method: "PUT",
-        body: toFormData(fields),
-      }),
-      invalidatesTags: ["Offer"],
-    }),
-    deleteOffer: builder.mutation({
-      query: (id) => ({ url: `${ENDPOINTS.OFFERS}/${id}`, method: "DELETE" }),
-      invalidatesTags: ["Offer"],
-    }),
-
-
     getBookings: builder.query({
       query: () => ENDPOINTS.BOOKINGS,
       transformResponse: (response) => unwrapResponseArray(response),
@@ -204,6 +180,10 @@ export const apiSlice = createApi({
     deleteBooking: builder.mutation({
       query: (id) => ({ url: `${ENDPOINTS.BOOKINGS}/${id}`, method: "DELETE" }),
       
+      invalidatesTags: ["Booking", "Room"],
+    }),
+    cancelBooking: builder.mutation({
+      query: (id) => ({ url: ENDPOINTS.CANCEL_BOOKING(id), method: "PUT" }),
       invalidatesTags: ["Booking", "Room"],
     }),
 
@@ -258,17 +238,12 @@ export const {
   useUpdateExperienceMutation,
   useDeleteExperienceMutation,
 
-  useGetOffersQuery,
-  useAddOfferMutation,
-  useUpdateOfferMutation,
-  useDeleteOfferMutation,
-
-
   useGetBookingsQuery,
   useGetMyBookingsQuery,
   useAddBookingMutation,
   useUpdateBookingMutation,
   useDeleteBookingMutation,
+  useCancelBookingMutation,
 
   useGetMyProfileQuery,
 

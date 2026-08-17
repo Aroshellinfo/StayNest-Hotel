@@ -9,10 +9,10 @@ import {
   BedDouble,
   Utensils,
   Compass,
-  Tag,
   Loader2,
   CheckCircle2,
   ShieldCheck,
+  BadgePercent,
 } from "lucide-react";
 import "./Hotelbookingpage.css";
 import booking from "../../assets/images/hotelbooking2.gif";
@@ -20,23 +20,26 @@ import {
   useGetRoomsQuery,
   useGetDiningQuery,
   useGetExperiencesQuery,
-  useGetOffersQuery,
   useAddBookingMutation,
 } from "../../store/apiSlice";
 import { selectCurrentUser } from "../../store/authSlice";
+import { isOfferActive, getDiscountedPrice } from "../../utils/offers";
 
 const CATEGORIES = [
   { key: "rooms", label: "Rooms", icon: BedDouble },
   { key: "dining", label: "Food & Drinks", icon: Utensils },
   { key: "experience", label: "Experience", icon: Compass },
-  { key: "offers", label: "Offers", icon: Tag },
 ];
 
+// Rooms use check-in/check-out dates. Dining and Experience both use a
+// single date plus a time (for Experience, that time is the START time -
+// the end time is derived from the experience's duration, not picked
+// separately). Dining also collects a guest count (used to size the
+// entrance fee); Experience does not.
 const FIELD_CONFIG = {
   rooms: { stayDates: true, bookingDate: false, time: false, guests: false },
-  experience: { stayDates: true, bookingDate: false, time: false, guests: false },
   dining: { stayDates: false, bookingDate: true, time: true, guests: true },
-  offers: { stayDates: false, bookingDate: true, time: false, guests: false },
+  experience: { stayDates: false, bookingDate: true, time: true, guests: false },
 };
 
 const FORM_TEXT = {
@@ -67,7 +70,7 @@ const FORM_TEXT = {
   experience: {
     eyebrow: "StayNest · Experiences",
     heading: "Book an Experience",
-    subtext: "Pick an experience and date to secure your spot.",
+    subtext: "Pick an experience, a date, and the time you'd like to start.",
     selectLabel: "Experience",
     loadingLabel: "Loading experiences…",
     emptyLabel: "No experiences available",
@@ -75,18 +78,6 @@ const FORM_TEXT = {
     bookLabel: "Book Experience",
     bookingLabel: "Booking…",
     successLabel: "Your experience is booked and pending confirmation.",
-  },
-  offers: {
-    eyebrow: "StayNest · Offers",
-    heading: "Claim This Offer",
-    subtext: "Select an offer and the date you'd like to redeem it.",
-    selectLabel: "Offer",
-    loadingLabel: "Loading offers…",
-    emptyLabel: "No offers available",
-    selectPlaceholder: "Select an offer",
-    bookLabel: "Claim Offer",
-    bookingLabel: "Claiming…",
-    successLabel: "Your offer is claimed and pending confirmation.",
   },
 };
 
@@ -123,6 +114,46 @@ function toArray(value, wrapperKeys = []) {
   return [];
 }
 
+// Pulls the first number out of a duration string like "3 hours" or
+// "2.5 hrs" so we can compute an end time from a start time. Falls back
+// to null (meaning: show the duration text as-is, no computed end time)
+// if nothing numeric is found.
+function parseDurationHours(durationText) {
+  if (!durationText) return null;
+  const match = String(durationText).match(/(\d+(\.\d+)?)/);
+  if (!match) return null;
+  const hours = Number(match[1]);
+  return Number.isFinite(hours) && hours > 0 ? hours : null;
+}
+
+function formatTime12h(hours, minutes) {
+  const h = ((hours % 24) + 24) % 24;
+  const period = h >= 12 ? "PM" : "AM";
+  const displayHour = h % 12 === 0 ? 12 : h % 12;
+  return `${displayHour}:${String(minutes).padStart(2, "0")} ${period}`;
+}
+
+// Given a "HH:MM" start time and a duration in hours, returns
+// { startLabel, endLabel } as friendly 12-hour strings, or null if the
+// start time or duration isn't available yet.
+function computeTimeRange(startTime, durationHours) {
+  if (!startTime || !durationHours) return null;
+  const [hStr, mStr] = startTime.split(":");
+  const startHours = Number(hStr);
+  const startMinutes = Number(mStr);
+  if (Number.isNaN(startHours) || Number.isNaN(startMinutes)) return null;
+
+  const totalStartMinutes = startHours * 60 + startMinutes;
+  const totalEndMinutes = totalStartMinutes + Math.round(durationHours * 60);
+  const endHours = Math.floor(totalEndMinutes / 60);
+  const endMinutes = totalEndMinutes % 60;
+
+  return {
+    startLabel: formatTime12h(startHours, startMinutes),
+    endLabel: formatTime12h(endHours, endMinutes),
+  };
+}
+
 export default function HotelBookingPage() {
   const location = useLocation();
   const navigate = useNavigate();
@@ -141,12 +172,10 @@ export default function HotelBookingPage() {
   const { data: allRoomsData, isLoading: roomsLoading, refetch: refetchRooms } = useGetRoomsQuery();
   const { data: diningVenuesData, isLoading: diningLoading } = useGetDiningQuery();
   const { data: experiencesData, isLoading: experienceLoading } = useGetExperiencesQuery();
-  const { data: offersRawData, isLoading: offersLoading } = useGetOffersQuery();
 
   const allRooms = useMemo(() => toArray(allRoomsData, ["rooms"]), [allRoomsData]);
   const diningVenues = useMemo(() => toArray(diningVenuesData, ["venues", "dining"]), [diningVenuesData]);
   const experiences = useMemo(() => toArray(experiencesData, ["experiences"]), [experiencesData]);
-  const offersData = useMemo(() => toArray(offersRawData, ["offers"]), [offersRawData]);
 
   const rooms = useMemo(
     () => allRooms.filter((r) => (r.status || "").toLowerCase() === "available"),
@@ -180,32 +209,41 @@ export default function HotelBookingPage() {
           id: v.id,
           name: v.name,
           description: v.description,
-          price: normalizePrice(v.price),
+          // Dining is priced as a flat entrance fee per guest - not a
+          // "price" field (there isn't one on a dining outlet).
+          price: normalizePrice(v.entranceFee),
+          isEntranceFee: true,
         }));
       case "experience":
-        return experiences.map((e) => ({
-          id: e.id,
-          name: e.name,
-          description: e.description,
-          price: normalizePrice(e.price),
-        }));
-      case "offers":
-        return offersData
-          .filter((o) => o.status === "Live")
-          .map((o) => ({
-            id: o.id,
-            name: o.name,
-            description: o.description,
-            price: normalizePrice(o.price),
-          }));
+        return experiences.map((e) => {
+          const original = normalizePrice(e.price);
+          const offerActive = isOfferActive(e);
+          return {
+            id: e.id,
+            name: e.name,
+            description: e.description,
+            duration: e.duration,
+            originalPrice: original,
+            price: offerActive ? getDiscountedPrice(original, e) : original,
+            offerActive,
+            offerPercent: e.offerPercent,
+          };
+        });
       case "rooms":
       default:
-        return rooms.map((r) => ({
-          id: r.id,
-          name: r.name,
-          description: r.description,
-          price: normalizePrice(r.price),
-        }));
+        return rooms.map((r) => {
+          const original = normalizePrice(r.price);
+          const offerActive = isOfferActive(r);
+          return {
+            id: r.id,
+            name: r.name,
+            description: r.description,
+            originalPrice: original,
+            price: offerActive ? getDiscountedPrice(original, r) : original,
+            offerActive,
+            offerPercent: r.offerPercent,
+          };
+        });
     }
   }
 
@@ -213,7 +251,6 @@ export default function HotelBookingPage() {
     if (category === "rooms") return roomsLoading;
     if (category === "dining") return diningLoading;
     if (category === "experience") return experienceLoading;
-    if (category === "offers") return offersLoading;
     return false;
   }
 
@@ -224,17 +261,27 @@ export default function HotelBookingPage() {
 
   const nights = useMemo(() => nightsBetween(form.checkIn, form.checkOut), [form.checkIn, form.checkOut]);
 
+  const durationHours = useMemo(
+    () => (activeCategory === "experience" ? parseDurationHours(selectedItem?.duration) : null),
+    [activeCategory, selectedItem]
+  );
+  const timeRange = useMemo(
+    () => computeTimeRange(form.time, durationHours),
+    [form.time, durationHours]
+  );
+
   const total = useMemo(() => {
     if (!selectedItem) return null;
-    if (fields.stayDates) {
+    if (activeCategory === "rooms") {
       return nights > 0 ? selectedItem.price * nights : null;
     }
-    if (fields.guests) {
+    if (activeCategory === "dining") {
       const g = Number(form.guests) || 1;
       return selectedItem.price * g;
     }
+    // experience - flat, one spot per booking
     return selectedItem.price;
-  }, [selectedItem, fields, nights, form.guests]);
+  }, [selectedItem, activeCategory, nights, form.guests]);
 
   const minCheckOut = form.checkIn ? addDaysStr(form.checkIn, 1) : addDaysStr(todayStr(), 1);
 
@@ -309,7 +356,12 @@ export default function HotelBookingPage() {
         payload.bookingDate = form.bookingDate;
       }
       if (fields.time) {
-        payload.reservationTime = form.time;
+        payload.reservationTime = timeRange ? timeRange.startLabel : form.time;
+        if (activeCategory === "experience" && timeRange) {
+          // Store the computed end time in checkOut purely for display in
+          // the admin bookings table / profile - it isn't validated.
+          payload.checkOut = timeRange.endLabel;
+        }
       }
       if (fields.guests) {
         payload.guests = Number(form.guests) || 1;
@@ -424,10 +476,21 @@ export default function HotelBookingPage() {
                 {currentItems.map((item) => (
                   <option key={item.id} value={item.id}>
                     {item.name}
+                    {item.offerActive ? ` — ${item.offerPercent}% off` : ""}
                   </option>
                 ))}
               </select>
             </div>
+
+            {selectedItem?.offerActive && (
+              <div className="sn-offer-banner">
+                <BadgePercent size={15} />
+                <span>
+                  Discount {selectedItem.offerPercent}% applied — ₹
+                  {selectedItem.originalPrice.toLocaleString()} now ₹{selectedItem.price.toLocaleString()}
+                </span>
+              </div>
+            )}
 
             {fields.stayDates && (
               <div className="sn-row2">
@@ -462,28 +525,11 @@ export default function HotelBookingPage() {
               </div>
             )}
 
-            {fields.bookingDate && !fields.time && (
-              <div className="sn-field">
-                <label htmlFor="sn-date">
-                  <CalendarDays size={13} /> {activeCategory === "dining" ? "Reservation date" : "Redemption date"}
-                </label>
-                <input
-                  id="sn-date"
-                  type="date"
-                  min={todayStr()}
-                  value={form.bookingDate}
-                  onChange={(e) => handleChange("bookingDate", e.target.value)}
-                  disabled={saving}
-                  required
-                />
-              </div>
-            )}
-
             {fields.bookingDate && fields.time && (
               <div className="sn-row2">
                 <div className="sn-field">
                   <label htmlFor="sn-date">
-                    <CalendarDays size={13} /> Reservation date
+                    <CalendarDays size={13} /> {activeCategory === "dining" ? "Reservation date" : "Date"}
                   </label>
                   <input
                     id="sn-date"
@@ -497,7 +543,7 @@ export default function HotelBookingPage() {
                 </div>
                 <div className="sn-field">
                   <label htmlFor="sn-time">
-                    <Clock size={13} /> Time
+                    <Clock size={13} /> {activeCategory === "experience" ? "Start time" : "Time"}
                   </label>
                   <input
                     id="sn-time"
@@ -509,6 +555,16 @@ export default function HotelBookingPage() {
                   />
                 </div>
               </div>
+            )}
+
+            {activeCategory === "experience" && selectedItem && (
+              <p className="sn-experience-duration-hint">
+                {timeRange
+                  ? `Runs ${timeRange.startLabel} – ${timeRange.endLabel} (${selectedItem.duration})`
+                  : selectedItem.duration
+                  ? `Duration: ${selectedItem.duration} — pick a start time above`
+                  : null}
+              </p>
             )}
 
             {fields.guests && (
@@ -526,17 +582,22 @@ export default function HotelBookingPage() {
                   disabled={saving}
                   required
                 />
+                {activeCategory === "dining" && selectedItem && (
+                  <small className="sn-field-hint">
+                    Entrance fee ₹{selectedItem.price.toLocaleString()} per guest
+                  </small>
+                )}
               </div>
             )}
 
             {selectedItem && total !== null && (
               <div className="sn-summary">
                 <span>
-                  {fields.stayDates
+                  {activeCategory === "rooms"
                     ? `${nights} night${nights > 1 ? "s" : ""} · ${selectedItem.name}`
                     : selectedItem.name}
                 </span>
-                <b>${total.toLocaleString()}</b>
+                <b>₹{total.toLocaleString()}</b>
               </div>
             )}
 

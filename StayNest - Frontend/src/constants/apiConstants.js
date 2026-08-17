@@ -9,10 +9,10 @@ export const ENDPOINTS = {
   ROOMS: "/rooms",
   DINING: "/dining",
   EXPERIENCES: "/experiences",
-  OFFERS: "/offers",
   ENQUIRY: "/enquiry",
   BOOKINGS: "/bookings",
   MY_BOOKINGS: "/bookings/me",
+  CANCEL_BOOKING: (id) => `/bookings/${id}/cancel`,
   ADMIN_USERS: "/admin/users",
   PROFILE: "/profile",
 };

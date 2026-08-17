@@ -3,6 +3,7 @@ import "./Experiences.css";
 import { useGetExperiencesQuery } from "../../store/apiSlice";
 import { resolveImageUrl } from "../../constants/apiConstants";
 import useBookingNavigate from "../../hooks/useBookingNavigate";
+import { isOfferActive, getDiscountedPrice } from "../../utils/offers";
 
 const Experiences = () => {
   const { data: experiencesData, isLoading, isError } = useGetExperiencesQuery();
@@ -75,14 +76,25 @@ const Experiences = () => {
             <div className="experience-image-wrap">
               <img src={resolveImageUrl(exp.imageUrl)} alt={exp.name} className="experience-image" />
               <span className="experience-tag">{exp.status}</span>
+              {isOfferActive(exp) && (
+                <span className="experience-offer-badge">{exp.offerPercent}% OFF</span>
+              )}
             </div>
             <div className="experience-info">
               <h3>{exp.name}</h3>
               <p className="experience-description">{exp.description}</p>
               <div className="experience-footer">
-                <span className="experience-duration">
-                  {exp.duration} · ₹{Number(exp.price).toLocaleString("en-IN")}
-                </span>
+                {isOfferActive(exp) ? (
+                  <span className="experience-duration">
+                    {exp.duration} ·{" "}
+                    <span className="price-value-strike">₹{Number(exp.price).toLocaleString("en-IN")}</span>{" "}
+                    ₹{getDiscountedPrice(exp.price, exp).toLocaleString("en-IN")}
+                  </span>
+                ) : (
+                  <span className="experience-duration">
+                    {exp.duration} · ₹{Number(exp.price).toLocaleString("en-IN")}
+                  </span>
+                )}
                 <button type="button" className="experience-btn" onClick={() => handleBook(exp)}>
                   Enquire Now
                 </button>

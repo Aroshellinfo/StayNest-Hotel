@@ -9,7 +9,6 @@ const NAV_MAIN = [
   { to: "/admin/rooms", label: "Rooms & Suites" },
   { to: "/admin/dining", label: "Food & Drinks" },
   { to: "/admin/experiences", label: "Experiences" },
-  { to: "/admin/offers", label: "Offers" },
 ];
 
 const NAV_SECONDARY = [

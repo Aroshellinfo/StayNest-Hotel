@@ -19,13 +19,13 @@ import AdminDashboard from "./component/role/admin/pages/AdminDashboard";
 import AdminRooms from "./component/role/admin/pages/Rooms";
 import AdminDining from "./component/role/admin/pages/Dining";
 import AdminExperiences from "./component/role/admin/pages/Experiences";
-import AdminOffers from "./component/role/admin/pages/Offers";
 
 import AdminBookings from "./component/role/admin/pages/Bookings";
 import AdminUsers from "./component/role/admin/pages/Users";
 import HotelBookingPage from "./component/booking/Hotelbookingpage";
 import ScrollToTop from "./component/common/ScrollToTop";
 import Enquiry from "./component/contactus/Enquiry";
+import LegalPage from "./component/legal/LegalPage";
 
 function PublicLayout() {
   return (
@@ -52,6 +52,10 @@ function App() {
           <Route path="/experiences" element={<Experiences />} />
           <Route path="/offers" element={<Offers />} />
           <Route path="/enquiry" element={<Enquiry/>} />
+          <Route path="/legal/privacy-policy" element={<LegalPage slug="privacy-policy" />} />
+          <Route path="/legal/terms-of-use" element={<LegalPage slug="terms-of-use" />} />
+          <Route path="/legal/cookie-preferences" element={<LegalPage slug="cookie-preferences" />} />
+          <Route path="/legal/accessibility" element={<LegalPage slug="accessibility" />} />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
          
@@ -86,7 +90,6 @@ function App() {
           <Route path="rooms" element={<AdminRooms />} />
           <Route path="dining" element={<AdminDining />} />
           <Route path="experiences" element={<AdminExperiences />} />
-          <Route path="offers" element={<AdminOffers />} />
       
           <Route path="bookings" element={<AdminBookings />} />
           <Route path="users" element={<AdminUsers />} />
